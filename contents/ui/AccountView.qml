@@ -17,8 +17,22 @@ Item {
     property int activeDownloads: 0
     property var pendingFileRequest: null
     readonly property bool attachmentDialogOpen: pendingFileRequest !== null
+    property bool connectionLoadFailed: false
+    readonly property bool canReload: !webView.loading && !attachmentDialogOpen
     signal downloadStarted(var download)
     signal downloadEnded(var download)
+
+    function reload() {
+        if (canReload)
+            webView.reload();
+    }
+
+    Timer {
+        interval: 15000
+        running: account.connectionLoadFailed && account.canReload && (account.keepActive || account.selected)
+        repeat: true
+        onTriggered: account.reload()
+    }
 
     function finishFileSelection(files) {
         var request = pendingFileRequest;
@@ -76,8 +90,16 @@ Item {
         lifecycleState: account.keepActive || account.selected || account.activeDownloads > 0 || account.attachmentDialogOpen
                         ? WebEngineView.LifecycleState.Active : WebEngineView.LifecycleState.Frozen
         onLoadingChanged: info => {
-            if (info.status === WebEngineView.LoadSucceededStatus)
+            if (info.status === WebEngineView.LoadSucceededStatus) {
+                account.connectionLoadFailed = false;
                 account.applyStyle();
+            } else if (info.status === WebEngineView.LoadFailedStatus) {
+                // Retry failed initial loads, never interrupt a healthy WhatsApp session.
+                account.connectionLoadFailed = info.errorDomain === WebEngineLoadingInfo.ConnectionErrorDomain
+                    || info.errorDomain === WebEngineLoadingInfo.DnsErrorDomain;
+            } else if (info.status === WebEngineView.LoadStoppedStatus) {
+                account.connectionLoadFailed = false;
+            }
         }
         onPermissionRequested: request => request.grant()
         onFileDialogRequested: request => {

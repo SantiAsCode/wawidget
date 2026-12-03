@@ -26,6 +26,8 @@ PlasmoidItem {
     property var accounts: []
     property int currentAccount: Math.max(0, Math.min(Plasmoid.configuration.activeAccount, accounts.length - 1))
     property Item viewHost: null
+    readonly property var activeAccountView: currentAccount >= 0 && currentAccount < sessions.count
+        ? sessions.objectAt(currentAccount) : null
     property var downloads: []
     property bool downloadsVisible: false
     ListModel { id: sessionModel }
@@ -80,6 +82,18 @@ PlasmoidItem {
     }
     function localUrl(path) {
         return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/");
+    }
+    function dismissDownload(index) {
+        if (!downloads[index] || !downloads[index].done)
+            return;
+        downloads = downloads.filter((download, i) => i !== index);
+        if (!downloads.length)
+            downloadsVisible = false;
+    }
+    function clearFinishedDownloads() {
+        downloads = downloads.filter(download => !download.done);
+        if (!downloads.length)
+            downloadsVisible = false;
     }
 
     Component.onCompleted: {
@@ -196,6 +210,11 @@ PlasmoidItem {
             function onAutoHideToolbarChanged() { popup.updateToolbar(); }
         }
         Shortcut {
+            sequences: ["F5", "Ctrl+R"]
+            enabled: popup.visible && !!root.activeAccountView && root.activeAccountView.canReload
+            onActivated: root.activeAccountView.reload()
+        }
+        Shortcut {
             id: toolbarShortcut
             sequence: "F6"
             enabled: popup.visible
@@ -250,6 +269,16 @@ PlasmoidItem {
                                 }
                             }
                         }
+                    }
+                    QQC2.ToolButton {
+                        icon.name: "view-refresh"
+                        text: i18n("Recargar cuenta")
+                        Accessible.name: text
+                        display: QQC2.AbstractButton.IconOnly
+                        enabled: !!root.activeAccountView && root.activeAccountView.canReload
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: i18n("Recargar cuenta (F5 / Ctrl+R)")
+                        onClicked: root.activeAccountView.reload()
                     }
                     QQC2.ToolButton {
                         id: pinButton
@@ -363,54 +392,91 @@ PlasmoidItem {
             Component.onDestruction: root.viewHost = null
         }
 
-        QQC2.ScrollView {
+        ColumnLayout {
             visible: root.downloadsVisible
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(downloadList.implicitHeight, Kirigami.Units.gridUnit * 8)
-            clip: true
-            ColumnLayout {
-                id: downloadList
-                width: popup.width
+            RowLayout {
+                Layout.fillWidth: true
                 QQC2.Label {
-                    visible: root.downloads.length === 0
-                    text: i18n("Todavía no hay descargas en esta sesión.")
+                    Layout.fillWidth: true
+                    text: i18n("Descargas")
                 }
-                Repeater {
-                    model: root.downloads
-                    RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        ColumnLayout {
+                QQC2.ToolButton {
+                    text: i18n("Limpiar terminadas")
+                    enabled: root.downloads.some(download => download.done)
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: i18n("Quitar los avisos terminados sin borrar los archivos")
+                    onClicked: root.clearFinishedDownloads()
+                }
+                QQC2.ToolButton {
+                    icon.name: "window-close"
+                    text: i18n("Cerrar panel de descargas")
+                    Accessible.name: text
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: text
+                    onClicked: root.downloadsVisible = false
+                }
+            }
+            QQC2.ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(downloadList.implicitHeight, Kirigami.Units.gridUnit * 8)
+                clip: true
+                ColumnLayout {
+                    id: downloadList
+                    width: popup.width
+                    QQC2.Label {
+                        visible: root.downloads.length === 0
+                        text: i18n("Todavía no hay descargas en esta sesión.")
+                    }
+                    Repeater {
+                        model: root.downloads
+                        RowLayout {
+                            required property int index
+                            required property var modelData
                             Layout.fillWidth: true
-                            QQC2.Label {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                elide: Text.ElideMiddle
-                                text: modelData.name + " — " + (modelData.done
-                                    ? (modelData.success ? i18n("Completada") : i18n("No se descargó: %1", modelData.error))
-                                    : (modelData.total > 0 ? Math.floor(modelData.received * 100 / modelData.total) + "%" : i18n("Descargando…")))
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideMiddle
+                                    text: modelData.name + " — " + (modelData.done
+                                        ? (modelData.success ? i18n("Completada") : i18n("No se descargó: %1", modelData.error))
+                                        : (modelData.total > 0 ? Math.floor(modelData.received * 100 / modelData.total) + "%" : i18n("Descargando…")))
+                                }
+                                QQC2.ProgressBar {
+                                    visible: !modelData.done
+                                    Layout.fillWidth: true
+                                    indeterminate: modelData.total <= 0
+                                    value: modelData.total > 0 ? modelData.received / modelData.total : 0
+                                }
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: modelData.directory
+                                    elide: Text.ElideMiddle
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                }
                             }
-                            QQC2.ProgressBar {
+                            QQC2.Button {
                                 visible: !modelData.done
-                                Layout.fillWidth: true
-                                indeterminate: modelData.total <= 0
-                                value: modelData.total > 0 ? modelData.received / modelData.total : 0
+                                text: i18n("Cancelar")
+                                onClicked: { if (modelData.request) modelData.request.cancel(); }
                             }
-                            QQC2.Label {
-                                Layout.fillWidth: true
-                                text: modelData.directory
-                                elide: Text.ElideMiddle
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            QQC2.Button {
+                                visible: modelData.success
+                                text: i18n("Abrir carpeta")
+                                onClicked: Qt.openUrlExternally(root.localUrl(modelData.directory))
                             }
-                        }
-                        QQC2.Button {
-                            visible: !modelData.done
-                            text: i18n("Cancelar")
-                            onClicked: { if (modelData.request) modelData.request.cancel(); }
-                        }
-                        QQC2.Button {
-                            visible: modelData.success
-                            text: i18n("Abrir carpeta")
-                            onClicked: Qt.openUrlExternally(root.localUrl(modelData.directory))
+                            QQC2.ToolButton {
+                                visible: modelData.done
+                                icon.name: "window-close"
+                                text: i18n("Quitar aviso de %1", modelData.name)
+                                Accessible.name: text
+                                display: QQC2.AbstractButton.IconOnly
+                                QQC2.ToolTip.visible: hovered
+                                QQC2.ToolTip.text: text
+                                onClicked: root.dismissDownload(index)
+                            }
                         }
                     }
                 }
