@@ -4,6 +4,8 @@ Widget **no oficial** de WhatsApp Web para **KDE Plasma 6**. Muestra WhatsApp We
 
 > Este proyecto no está afiliado, asociado ni respaldado por Meta/WhatsApp. «WhatsApp» es una marca registrada de Meta Platforms, Inc. Úsalo bajo tu responsabilidad y respetando los términos de servicio de WhatsApp.
 
+**[Descargar WAWidget 1.1.7](https://github.com/SantiAsCode/wawidget/releases/download/v1.1.7/wawidget-1.1.7.plasmoid)** · [Todas las versiones](https://github.com/SantiAsCode/wawidget/releases)
+
 ## Características
 
 - Widget de escritorio flotante y redimensionable, o applet de panel con popup.
@@ -14,7 +16,8 @@ Widget **no oficial** de WhatsApp Web para **KDE Plasma 6**. Muestra WhatsApp We
 - Barra superior autoocultable: aparece al acercar el cursor al borde superior o pulsar **F6**, haciendo espacio sin tapar los controles de WhatsApp.
 - Menú contextual para copiar texto, enlaces e imágenes.
 - Selector de archivos para adjuntos, con selección múltiple y cancelación; mantiene abierto el popup mientras eliges, sin cambiar la chincheta.
-- Descargas con progreso, cancelación, errores y botón para abrir su carpeta.
+- Descargas con progreso, cancelación, errores y botón para abrir su carpeta; panel con cierre, avisos descartables y limpieza de descargas terminadas.
+- Botón para recargar la cuenta activa y atajos **F5 / Ctrl+R**. Si la carga falla por conexión o DNS, reintenta cada 15 segundos mientras la cuenta está activa.
 - Vista configurable: columna de chats angosta, listado compacto y botón para plegar/desplegar chats.
 - User-Agent editable desde la configuración (WhatsApp Web exige una versión reciente de Chrome; por defecto se envía una actual).
 - Icono configurable por instancia con el selector de iconos de KDE.
@@ -52,14 +55,14 @@ También necesitas `kpackagetool6` para instalar desde terminal; normalmente est
 
 Elige **una** de las siguientes alternativas. Instala el widget con tu usuario habitual, **sin `sudo`**.
 
-#### Desde un archivo `.plasmoid`
+#### Descargar el instalable (recomendado)
 
-Obtén un paquete de WAWidget o genera uno como se explica en [Empaquetado](#empaquetado). Por ejemplo, puedes compartir `dist/wawidget-1.1.6.plasmoid` con otro equipo; no incluye tus cuentas ni tus mensajes.
+Descarga **[wawidget-1.1.7.plasmoid](https://github.com/SantiAsCode/wawidget/releases/download/v1.1.7/wawidget-1.1.7.plasmoid)** desde [GitHub Releases](https://github.com/SantiAsCode/wawidget/releases/latest). No necesitas clonar el repositorio ni generar el paquete. El instalable no incluye cuentas ni mensajes.
 
 Desde la carpeta donde hayas guardado el archivo:
 
 ```bash
-kpackagetool6 -t Plasma/Applet -i wawidget-1.1.6.plasmoid
+kpackagetool6 -t Plasma/Applet -i wawidget-1.1.7.plasmoid
 ```
 
 También puedes instalarlo gráficamente:
@@ -68,7 +71,7 @@ También puedes instalarlo gráficamente:
 2. Busca **Instalar widget desde archivo local…** en el menú de gestión de widgets (la etiqueta puede variar según la versión de Plasma).
 3. Selecciona el archivo `.plasmoid`.
 
-#### Desde GitHub
+#### Desde el código fuente de GitHub
 
 Con Git y las dependencias anteriores instaladas:
 
@@ -88,10 +91,10 @@ Busca **WAWidget** en **Añadir widgets**, añádelo al panel o al escritorio y 
 
 ### Actualizar
 
-Si ya está instalado, usa `-u` en lugar de `-i`. Para actualizar desde un archivo:
+Descarga el `.plasmoid` de la [última versión publicada](https://github.com/SantiAsCode/wawidget/releases/latest). Si ya está instalado, usa `-u` en lugar de `-i`:
 
 ```bash
-kpackagetool6 -t Plasma/Applet -u wawidget-1.1.6.plasmoid
+kpackagetool6 -t Plasma/Applet -u wawidget-1.1.7.plasmoid
 ```
 
 O desde la carpeta del repositorio clonado:
@@ -117,6 +120,8 @@ kpackagetool6 -t Plasma/Applet -r io.github.santiascode.wawidget
 4. El menú de la barra permite renombrar/quitar la cuenta actual y activar o desactivar cada ajuste visual y el segundo plano.
 5. La **chincheta** de la barra fija el popup para que no se cierre al perder el foco. La preferencia se conserva entre reinicios y también está disponible en la configuración. Desactivarla restaura el cierre automático. Fijar no significa mantener por encima de otras ventanas; el icono del panel sigue permitiendo cerrar el popup manualmente.
 6. La barra se oculta automáticamente tras **800 ms** al alejar el cursor. Acercalo a la zona superior para mostrarla; también podés pulsar **F6** y navegar con Tab. Al aparecer desplaza WhatsApp hacia abajo, sin tapar sus controles; al ocultarse devuelve toda la altura al contenido. No se oculta mientras usás un menú, diálogo o sus controles con el teclado. Desactivá **Ocultar barra automáticamente** en el menú para dejarla siempre visible. Fijar el popup no cambia este comportamiento.
+7. Si WhatsApp queda sin conexión, pulsa **Recargar cuenta** en la barra o **F5 / Ctrl+R** con el widget abierto. Los fallos de carga por conexión o DNS se reintentan automáticamente cada 15 segundos; una página que cargó bien no se recarga automáticamente.
+8. En **Descargas**, usa el cierre del panel para recuperar espacio sin cancelar descargas en curso. Puedes reabrirlo desde el botón de descargas de la barra. Cada aviso terminado tiene su propio cierre; **Limpiar terminadas** los quita todos sin borrar los archivos.
 
 Al actualizar se conserva el perfil original `~/.local/share/plasmashell/QtWebEngine/wawidget-<id>/` para la primera cuenta. Las nuevas usan nombres únicos derivados de ese identificador. No se deben abrir esos perfiles simultáneamente desde otro proceso.
 
@@ -151,7 +156,7 @@ Desde la carpeta del repositorio, con Bash, Python 3 y `zip` instalados:
 ./package.sh
 ```
 
-Genera `dist/wawidget-<versión>.plasmoid`, que puedes compartir entre distribuciones compatibles o publicar en KDE Store o en una release de GitHub. El script reemplaza el contenido previo de `dist/`.
+Genera `dist/wawidget-<versión>.plasmoid`, que puedes compartir entre distribuciones compatibles. `dist/` está excluido de Git: los instalables publicados se descargan desde [GitHub Releases](https://github.com/SantiAsCode/wawidget/releases). El script reemplaza el contenido previo de `dist/`.
 
 ## Prueba de integración
 
@@ -172,4 +177,4 @@ MIT — ver [LICENSE](LICENSE).
 
 # WAWidget (English)
 
-**Unofficial** WhatsApp Web widget for **KDE Plasma 6**, requiring **Qt WebEngine 6.8 or later**, its QML module and `QtQuick.Dialogs`. The same `.plasmoid` package can be installed across distributions meeting these requirements, without compilation; Plasma 5 is not supported. Tested on Debian 13 with Plasma 6.3.6 and Qt 6.8.2; other distributions still need validation. Install as your regular user with `kpackagetool6 -t Plasma/Applet -i wawidget-1.1.6.plasmoid`, then add WAWidget to your panel or desktop and scan the QR code. Account tabs have isolated persistent profiles. Includes configurable background activity, native context menus, attachment file selection, download progress and reversible compact-chat options. Existing widget profiles are preserved on upgrade. Compatibility still needs validation against the logged-in WhatsApp interface. Not affiliated with Meta/WhatsApp. Licensed under MIT.
+**Unofficial** WhatsApp Web widget for **KDE Plasma 6**, requiring **Qt WebEngine 6.8 or later**, its QML module and `QtQuick.Dialogs`. The same `.plasmoid` package can be installed across distributions meeting these requirements, without compilation; Plasma 5 is not supported. Tested on Debian 13 with Plasma 6.3.6 and Qt 6.8.2; other distributions still need validation. [Download WAWidget 1.1.7](https://github.com/SantiAsCode/wawidget/releases/download/v1.1.7/wawidget-1.1.7.plasmoid) and install as your regular user with `kpackagetool6 -t Plasma/Applet -i wawidget-1.1.7.plasmoid`, then add WAWidget to your panel or desktop and scan the QR code. Use `-u` instead of `-i` to update an existing installation. Account tabs have isolated persistent profiles. Includes configurable background activity, native context menus, attachment file selection, dismissible download notices, reload controls, connection/DNS load retries and reversible compact-chat options. Existing widget profiles are preserved on upgrade. Compatibility still needs validation against the logged-in WhatsApp interface. Not affiliated with Meta/WhatsApp. Licensed under MIT.
